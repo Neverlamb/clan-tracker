@@ -1,3 +1,5 @@
+![Clan Tracker](assets/banner.png)
+
 # 🛡️ Clan Tracker · Pets Universe
 
 Every hour this posts two pictures to Discord about the **Clan War** clan standings on
@@ -21,6 +23,7 @@ It runs for free on GitHub Actions and starts itself again every few hours. When
 
 | Date | Change |
 |---|---|
+| **27 Nov 2026** | 🎨 Banner, and a bot icon for the webhook (`assets/avatar.png`) |
 | **27 Nov 2026** | 🛡️ Born: top 10 Clan War clans plus **Sade** and **TURKIYE**, every hour |
 
 ## ⚙️ Settings
@@ -38,6 +41,7 @@ Everything is in the `env:` block at the top of [`.github/workflows/clans.yml`](
 | `STOP_AT` | `2026-12-04T19:00:00+01:00` | when the war ends (Stockholm time). Empty = never stop |
 
 **Secret:** `DISCORD_WEBHOOK_URL` (Settings → Secrets and variables → Actions) is the Discord channel the pictures go to.
+Optional bot picture: in Discord's webhook screen, upload `assets/avatar.png` and name it *Clan Tracker*.
 
 ## 📁 Files
 
@@ -47,6 +51,7 @@ Everything is in the `env:` block at the top of [`.github/workflows/clans.yml`](
 | `card.py` | the picture style |
 | `pu.py` | helpers: the site's API, number format (K, M, B…), sending to Discord |
 | `data/clans.json` | the history |
+| `assets/` | the banner and the bot icon |
 
 ## 💡 Good to know
 - **Places come from the war points.** The site's own place number can lag behind, so the tracker sorts clans by points itself.
