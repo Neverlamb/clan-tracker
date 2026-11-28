@@ -188,18 +188,35 @@ def story(A, r, now):
     below = next((x for x in ranked if x["rank"] == r["rank"] + 1), None)
     if r["prev_rank"] and r["prev_rank"] != r["rank"]:
         d = r["prev_rank"] - r["rank"]
-        out.append(("⬆️ up " if d > 0 else "⬇️ down ") + f"{abs(d)} place{'s' if abs(d) > 1 else ''} since last hour")
+        out.append(("📈 up " if d > 0 else "📉 down ") + f"{abs(d)} place{'s' if abs(d) > 1 else ''} since last hour")
+    me = r["tag"]
+    def soon(t):
+        return "within the next hour" if t < 1 else f"in about {hours_txt(t)}"
+    both = r["speed"] is not None
     if above:
         gap = above["points"] - r["points"]
-        t = eta(gap, (r["speed"] or 0) - (above["speed"] or 0)) if r["speed"] is not None and above["speed"] is not None else None
-        when = (f" · passes them in ~{hours_txt(t)}" + (" (before the end)" if left and t < left else " (not before the end)")) \
-            if t is not None else (" · not catching up at current speeds" if r["speed"] is not None and above["speed"] is not None else "")
-        out.append(f"#{above['rank']} **{above['name']}** is {sh(gap)} ahead{when}")
+        line = f"⬆️ #{above['rank']} **{above['name']}** is {sh(gap)} ahead"
+        if both and above["speed"] is not None:
+            t = eta(gap, r["speed"] - above["speed"])
+            if t is None:
+                line += f" and faster, so {me} isn't catching up"
+            elif left and t > left:
+                line += f". {me} is catching up, but too slowly to pass them before the war ends"
+            else:
+                line += f". At this pace {me} passes them {soon(t)}"
+        out.append(line)
     if below:
         gap = r["points"] - below["points"]
-        t = eta(gap, (below["speed"] or 0) - (r["speed"] or 0)) if r["speed"] is not None and below["speed"] is not None else None
-        out.append(f"#{below['rank']} **{below['name']}** is {sh(gap)} behind"
-                   + (f" and catching up (~{hours_txt(t)})" if t is not None else (" and falling back" if below["speed"] is not None and r["speed"] is not None else "")))
+        line = f"⬇️ #{below['rank']} **{below['name']}** is {sh(gap)} behind"
+        if both and below["speed"] is not None:
+            t = eta(gap, below["speed"] - r["speed"])
+            if t is None:
+                line += f" and slower, so {me} is pulling away"
+            elif left and t > left:
+                line += f". They're catching up, but too slowly to pass {me} before the war ends"
+            else:
+                line += f". They're faster and could pass {me} {soon(t)}"
+        out.append(line)
     for goal, label in ((A["cut"], "rewards"), (TOP_N, "top 10")):
         if r["rank"] > goal:
             g = next((x for x in ranked if x["rank"] == goal), None)
