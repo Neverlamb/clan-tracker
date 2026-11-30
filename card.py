@@ -63,6 +63,17 @@ h2{font-size:15px;font-weight:800;letter-spacing:.12em;color:#9fc7b6;text-transf
 .up{color:#3ddc97;font-weight:800;font-size:12px}.dn{color:#f87171;font-weight:800;font-size:12px}.eq{color:#6b7d75;font-size:12px}
 .ok{color:#3ddc97;font-weight:800}.no{color:#f87171;font-weight:800}
 .note{color:#9aaba4;font-size:13px;margin-top:8px;position:relative}
+/* members (wide card) */
+.card.wide{width:1200px}
+.cols{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:18px;position:relative}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;position:relative}
+.hd h1{margin:0 0 4px}.hd .sb{font-size:15px;color:#a1b5ac;font-weight:600}
+.cl{display:flex;align-items:center;gap:12px;text-align:right}.cl .cn{font-size:26px;font-weight:800}
+.cl .cp{font-size:15px;color:#a1b5ac;font-weight:600;display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.cl img{width:56px;height:56px;border-radius:14px;object-fit:cover}
+.gn{font-size:15px;font-weight:800;color:#4ade80;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.5);padding:5px 13px;border-radius:99px;white-space:nowrap}
+.gn.z{color:#9a9ab0;background:#ffffff10;border-color:#ffffff22}
+.vr{display:flex;align-items:center;gap:12px}
 """
 
 
@@ -189,7 +200,7 @@ def render(pages):
     out = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = b.new_context(viewport={"width": 640, "height": 1400}, device_scale_factor=2).new_page()
+        pg = b.new_context(viewport={"width": 1240, "height": 1400}, device_scale_factor=2).new_page()
         for h in pages:
             try:
                 pg.set_content(h, wait_until="networkidle", timeout=25000)
@@ -199,7 +210,7 @@ def render(pages):
                     print("fonts slow - drawing with fallback fonts")
                 ok = pg.evaluate("() => { const c = document.querySelector('.card');"
                                  " return !!c && getComputedStyle(c).borderTopLeftRadius === '30px'"
-                                 " && c.getBoundingClientRect().width === 600 }")
+                                 " && c.getBoundingClientRect().width === (c.classList.contains('wide') ? 1200 : 600) }")
                 if not ok:
                     raise RuntimeError("card styles did not apply")
                 out.append(pg.locator(".card").screenshot(omit_background=True, timeout=10000))

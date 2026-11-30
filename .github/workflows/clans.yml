@@ -25,6 +25,7 @@ jobs:
     env:
       # ---- clan tracker settings (clans.py) ----
       CLANS_FOLLOW: "Sade,TURKIYE"     # clans always shown, even outside the top 10 (exact name or tag, comma separated)
+      CLANS_MEMBERS: "Sade,TURKIYE"    # clans that also get a picture of every member's gains each hour
       CLANS_MINE: "A2H"                # your own clan's tag: marked "YOUR CLAN"
       CLANS_DB: "data/clans.json"      # history: one snapshot per hour
       TRACK_ACCENT: "#38bdf8"          # picture + Discord color

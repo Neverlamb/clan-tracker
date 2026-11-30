@@ -17,12 +17,15 @@ Every hour this posts two pictures to Discord about the **Clan War** clan standi
    - the clan just above and just below, and whether they're catching up or falling back
    - how far it is to the reward places (top 25) and to the top 10
 
+3. **Members:** one picture per clan in `CLANS_MEMBERS` (Sade and TURKIYE), sent as a second message. It lists every member of the clan with their war points and the points they gained in the last hour, best gainers first (🔥 for the top 3).
+
 It runs for free on GitHub Actions and starts itself again every few hours. When the war ends (`STOP_AT`), it posts a final message and stops.
 
 ## 🆕 What's new
 
 | Date | Change |
 |---|---|
+| **30 Nov 2026** | 👥 A member picture for **Sade** and **TURKIYE** every hour: what each player earned |
 | **27 Nov 2026** | 🎨 Banner, and a bot icon for the webhook (`assets/avatar.png`) |
 | **27 Nov 2026** | 🛡️ Born: top 10 Clan War clans plus **Sade** and **TURKIYE**, every hour |
 
@@ -33,6 +36,7 @@ Everything is in the `env:` block at the top of [`.github/workflows/clans.yml`](
 | Setting | Example | What it does |
 |---|---|---|
 | `CLANS_FOLLOW` | `Sade,TURKIYE` | clans that are always shown, even outside the top 10: exact name or tag, comma separated |
+| `CLANS_MEMBERS` | `Sade,TURKIYE` | clans that get a member picture every hour (name or tag) |
 | `CLANS_MINE` | `A2H` | your own clan's tag, marked **YOUR CLAN** |
 | `CLANS_DB` | `data/clans.json` | the history file (one snapshot per hour) |
 | `TRACK_ACCENT` | `#38bdf8` | color of the pictures and the Discord post |
@@ -56,6 +60,8 @@ Optional bot picture: in Discord's webhook screen, upload `assets/avatar.png` an
 ## 💡 Good to know
 - **Places come from the war points.** The site's own place number can lag behind, so the tracker sorts clans by points itself.
 - **The site's war board lists 50 clans.** A followed clan below that shows as *unranked*, with the gap to #50.
+- **Member lists come from the site.** If it doesn't share a clan's members (Sade's list is empty right now), the post says so instead of a picture, and the picture appears as soon as the list is back.
+- **Member gains need history.** The first member picture is a starting point; gains show from the next hour.
 - **Speeds need history.** The first picture is only a starting point; speeds and verdicts appear from the next hour.
 - **Test it:** Actions → clans-runner → Run workflow → tick **preview**. You get one report now, and nothing is saved.
 

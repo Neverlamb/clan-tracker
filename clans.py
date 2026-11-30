@@ -23,11 +23,13 @@ TZ = track.TZ
 STATE = os.environ.get("CLANS_DB", "data/clans.json")
 FOLLOW = [x.strip() for x in os.environ.get("CLANS_FOLLOW", "Sade,TURKIYE").split(",") if x.strip()]
 MY_CLAN = os.environ.get("CLANS_MINE", "").strip().upper()  # tag of my own clan, marked on the picture
+MEMBERS = [x.strip() for x in os.environ.get("CLANS_MEMBERS", "Sade,TURKIYE").split(",") if x.strip()]  # clans that get a member picture
 TOP_N = 10
 SPEED_H = 3          # speeds = average points per hour over the last 3 hours
 KEEP_DAYS = 9
 RUN_MIN = 345        # the job restarts itself after this
 SE = lbcard.e
+lbcard.THEME.update(accent=track.ACCENT, label=os.environ.get("TRACK_LABEL", "").strip())  # blue pictures + badge
 
 
 # ---------------------------------------------------------------- data
@@ -348,6 +350,137 @@ def post(A, now):
     return track.notify(msg)
 
 
+# ---------------------------------------------------------------- members of the followed clans
+def fetch_members(clans):
+    """-> {clan id: {"clan": clan row, "members": [{u, n, d, p}]}} for the clans in CLANS_MEMBERS.
+    A clan whose member list the site doesn't share comes back with an empty list."""
+    out = {}
+    for name in MEMBERS:
+        i = next((i for i, c in clans.items() if name.lower() in (c["name"].lower(), c["tag"].lower())), None)
+        if not i:
+            continue
+        try:
+            ms = track._api("r=clan&id=" + i).get("clan", {}).get("members") or []
+        except Exception as e:
+            print("members failed for", name, str(e)[:100])
+            ms = []
+        out[i] = {"clan": dict(clans[i], id=i), "members": [m for m in ms if m.get("p") is not None]}
+    return out
+
+
+def member_rows(st, now, cid, members):
+    """Gain per member since ~1 hour ago and since midnight (from the saved snapshots), ranked by that gain."""
+    prev_s = snap_at(st, now - timedelta(minutes=40), 3)
+    prev = (prev_s.get("m") or {}).get(cid) if prev_s else None
+    midnight = now.astimezone(TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_s = next((s for s in st["snaps"] if datetime.fromisoformat(s["t"]) >= midnight and (s.get("m") or {}).get(cid)), None)
+    today = today_s["m"][cid] if today_s else None
+    rows = []
+    shown = [(m.get("d") or m.get("n") or "?").lower() for m in members]
+    for m in members:
+        u, p = str(m["u"]), float(m["p"])
+        disp, user = m.get("d") or m.get("n") or "?", m.get("n") or ""
+        dup = shown.count(disp.lower()) > 1 and user  # several accounts share a display name: show the username
+        r = {"u": u, "name": user if dup else disp, "user": user, "aka": disp if dup else "", "points": p,
+             "hour": None, "today": None, "new": False}
+        if prev is not None:
+            if u in prev:
+                r["hour"] = p - prev[u]
+            else:
+                r["new"] = True
+        if today is not None and u in today:
+            r["today"] = p - today[u]
+        rows.append(r)
+    rows.sort(key=lambda r: (r["hour"] is None, -(r["hour"] or 0), -r["points"]))
+    for n, r in enumerate(rows, 1):
+        r["rank"] = n
+    prev_t = datetime.fromisoformat(prev_s["t"]).astimezone(TZ) if prev is not None else None
+    return rows, prev_t
+
+
+def headshots(members):
+    """Roblox headshots, keyed by user id."""
+    ids = [str(m["u"]) for m in members]
+    try:
+        url = ("https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=" + ",".join(ids)
+               + "&size=150x150&format=Png&isCircular=false")
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": track.UA}), timeout=15) as f:
+            return {str(t["targetId"]): t.get("imageUrl") for t in json.load(f)["data"]}
+    except Exception as e:
+        print("headshots failed:", str(e)[:100])
+        return {}
+
+
+def member_page(clan, rows, prev_t, now, icon_url, heads):
+    sh = track.sh
+    loc = now.astimezone(TZ)
+    total = sum(r["hour"] for r in rows if r["hour"] is not None)
+    have = any(r["hour"] is not None for r in rows)
+    cells = []
+    for r in rows:
+        bg, fg = lbcard.MEDAL.get(r["rank"], ("#ffffff14", "#d7d7e3"))
+        if r["hour"] is None:
+            badge = '<span class="gn z">' + ("new" if r["new"] else "first check") + "</span>"
+        elif r["hour"] > 0:
+            badge = f'<span class="gn">+{SE(sh(r["hour"]))}</span>'
+        else:
+            badge = '<span class="gn z">+0</span>'
+        fire = " 🔥" if r["rank"] <= 3 and (r["hour"] or 0) > 0 else ""
+        sub = (r["aka"] if r["aka"] else "@" + r["user"]) + (f' · +{sh(r["today"])} today' if r["today"] else "")
+        u = heads.get(r["u"])
+        pic = (f'<img class="av" style="width:44px;height:44px" src="{SE(u)}">' if u else
+               f'<div class="av" style="width:44px;height:44px;font-size:18px">{SE(r["name"][:1].upper())}</div>')
+        cells.append(f'<div class="row{" first" if r["rank"] == 1 and (r["hour"] or 0) > 0 else ""}">'
+                     f'<div class="rk" style="background:{bg};color:{fg}">{r["rank"]}</div>{pic}'
+                     f'<div class="mid"><div class="nm">{SE(r["name"])}{fire}</div><div class="sub">{SE(sub)}</div></div>'
+                     f'<div class="vr"><div class="val" style="font-size:22px">{SE(sh(r["points"]))}<small>pts</small></div>{badge}</div></div>')
+    n = (len(cells) + 1) // 2
+    since = f"vs {prev_t:%Y-%m-%d %H:%M}" if prev_t else "first check · gains show from the next one"
+    img = f'<img src="{SE(icon_url)}">' if icon_url else ""
+    chip = f'<span class="gn">+{SE(sh(total))}</span>' if have else ""
+    foot = (f"Points gained +{sh(total)} · " if have else "") + f"{len(rows)} members · ranked by points gained"
+    label = (lbcard.THEME.get("label") + " · ") if lbcard.THEME.get("label") else ""
+    stamp = f"{loc:%a %d %b} · {loc:%H:%M}"
+    return lbcard._page(f'''<div class="card wide">
+ <div class="top"><div class="tag">{SE(label)}MEMBERS</div><div class="when">{SE(stamp)}</div></div>
+ <div class="hd"><div><h1>{SE(clan["name"].upper())} · MEMBERS</h1><div class="sb">{SE(f"{loc:%Y-%m-%d %H:%M}")} · {SE(since)}</div></div>
+  <div class="cl"><div><div class="cn">{SE(clan["name"])}</div><div class="cp">{SE(sh(clan["points"]))} pts {chip}</div></div>{img}</div></div>
+ <div class="cols" style="grid-template-rows:repeat({n},auto)">{"".join(cells)}</div>
+ <div class="foot"><span>{SE(foot)}</span><span>Pets Universe · Clan Tracker</span></div>
+</div>''')
+
+
+def post_members(mem, st, now):
+    """One picture per followed clan with its members' gains (a second message, after the main report)."""
+    pages, names, lines = [], [], []
+    for cid, d in mem.items():
+        clan = d["clan"]
+        if not d["members"]:
+            lines.append(f"👥 **{clan['name']}**: the site doesn't share this clan's member list right now, so no picture.")
+            continue
+        rows, prev_t = member_rows(st, now, cid, d["members"])
+        icon = icons([clan]).get(clan["name"].lower())
+        pages.append(member_page(clan, rows, prev_t, now, icon, headshots(d["members"])))
+        names.append(f"members_{clan['tag'].lower()}.png")
+        top = [r for r in rows if r["hour"]][:3]
+        lines.append(f"👥 **{clan['name']}** members" + (": " + ", ".join(f"{r['name']} +{track.sh(r['hour'])}" for r in top) if top else ""))
+    if not pages:
+        if lines:
+            track.notify("\n".join(lines))
+        return
+    try:
+        pngs = lbcard.render(pages)
+        ok = [(n, b) for n, b in zip(names, pngs) if b]
+        if ok:
+            embeds = [{"image": {"url": f"attachment://{n}"}} for n, _ in ok]
+            embeds[-1].update(timestamp=now.isoformat())
+            track.notify("\n".join(lines), embeds, ok)
+            return
+    except Exception as e:
+        print("member cards failed, sending text:", str(e)[:150])
+    track.notify("\n".join(lines))
+
+
 # ---------------------------------------------------------------- loop
 def sh_cmd(*cmd):
     try:
@@ -384,12 +517,19 @@ def check(preview=False):
             time.sleep(20 * (attempt + 1))
     A = analyse(st, now, clans, battle)
     post(A, now)
+    try:
+        mem = fetch_members(clans)
+        post_members(mem, st, now)
+    except Exception:
+        traceback.print_exc()
+        mem = {}
     if preview:
         return True
     for i, c in clans.items():
         st["clans"][i] = {"name": c["name"], "tag": c["tag"], "icon": c["icon"]}
     st["snaps"].append({"t": now.isoformat(timespec="seconds"),
-                        "c": {i: [c["rank"], c["points"]] for i, c in clans.items()}})
+                        "c": {i: [c["rank"], c["points"]] for i, c in clans.items()},
+                        "m": {i: {str(m["u"]): float(m["p"]) for m in d["members"]} for i, d in mem.items() if d["members"]}})
     cutoff = now - timedelta(days=KEEP_DAYS)
     st["snaps"] = [s for s in st["snaps"] if datetime.fromisoformat(s["t"]) >= cutoff]
     save(st)
