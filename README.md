@@ -2,7 +2,7 @@
 
 # 🛡️ Clan Tracker · Pets Universe
 
-Every hour this posts two pictures to Discord about the **Clan War** clan standings on
+Every hour this posts pictures to Discord about the **Clan War** clan standings on
 [petsuniverse.org/players](https://petsuniverse.org/players):
 
 1. **Top clans:** the top 10 clans, plus the clans you follow, even far below the top 10. For each one you see:
@@ -11,13 +11,7 @@ Every hour this posts two pictures to Discord about the **Clan War** clan standi
    - a speed bar (average points per hour over the last 3 hours)
    - place changes (▲ ▼)
    - 🔥 for the fastest clan in the top 10, 😴 for clans with no gain
-2. **Watching:** a short report for each followed clan (and your own clan). It shows:
-   - a verdict: 🔥 doing great, 👍 doing well, 🐢 slower than most, 😴 no gain
-   - gains this hour and today
-   - the clan just above and just below, and whether they're catching up or falling back
-   - how far it is to the reward places (top 25) and to the top 10
-
-3. **Members:** one picture per clan in `CLANS_MEMBERS` (Sade and TURKIYE), sent as a second message. It lists every member of the clan with their war points and the points they gained in the last hour, best gainers first (🔥 for the top 3).
+2. **Members:** one picture per clan in `CLANS_MEMBERS` (Sade and TURKIYE), sent as a second message. It lists every member of the clan with their war points and the points they gained in the last hour, best gainers first (🔥 for the top 3).
 
 It runs for free on GitHub Actions and starts itself again every few hours. When the war ends (`STOP_AT`), it posts a final message and stops.
 
@@ -25,6 +19,7 @@ It runs for free on GitHub Actions and starts itself again every few hours. When
 
 | Date | Change |
 |---|---|
+| **30 Nov 2026** | 🗑️ The *Watching* picture is gone; the member pictures replace it |
 | **30 Nov 2026** | 👥 A member picture for **Sade** and **TURKIYE** every hour: what each player earned |
 | **27 Nov 2026** | 🎨 Banner, and a bot icon for the webhook (`assets/avatar.png`) |
 | **27 Nov 2026** | 🛡️ Born: top 10 Clan War clans plus **Sade** and **TURKIYE**, every hour |

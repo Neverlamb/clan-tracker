@@ -336,7 +336,7 @@ def post(A, now):
     msg = text_report(A, now)
     try:
         board, analysis = build_pages(A, now)
-        pages = [board] + ([analysis] if analysis else [])
+        pages = [board]  # the "Watching" picture is retired: the member pictures replace it
         pngs = lbcard.render(pages)
         if all(pngs):
             names = ["board.png", "analysis.png"][:len(pngs)]
@@ -359,11 +359,15 @@ def fetch_members(clans):
         i = next((i for i, c in clans.items() if name.lower() in (c["name"].lower(), c["tag"].lower())), None)
         if not i:
             continue
-        try:
-            ms = track._api("r=clan&id=" + i).get("clan", {}).get("members") or []
-        except Exception as e:
-            print("members failed for", name, str(e)[:100])
-            ms = []
+        ms = []
+        for attempt in range(3):  # the site sometimes returns an empty member list at first: ask again
+            try:
+                ms = track._api("r=clan&id=" + i).get("clan", {}).get("members") or []
+            except Exception as e:
+                print("members failed for", name, str(e)[:100])
+            if ms:
+                break
+            time.sleep(5)
         out[i] = {"clan": dict(clans[i], id=i), "members": [m for m in ms if m.get("p") is not None]}
     return out
 
