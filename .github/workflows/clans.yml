@@ -24,14 +24,13 @@ jobs:
     timeout-minutes: 355
     env:
       # ---- clan tracker settings (clans.py) ----
-      CLANS_FOLLOW: "Sade,TURKIYE"     # clans always shown, even outside the top 10 (exact name or tag, comma separated)
-      CLANS_MEMBERS: "Sade,TURKIYE"    # clans that also get a picture of every member's gains each hour
-      CLANS_MINE: "A2H"                # your own clan's tag: marked "YOUR CLAN"
-      CLANS_DB: "data/clans.json"      # history: one snapshot per hour
-      TRACK_ACCENT: "#38bdf8"          # picture + Discord color
-      TRACK_LABEL: "🛡️ CLANS"          # badge on the pictures
-      TRACK_HEADER: "🛡️🛡️ **CLAN WAR · CLANS** 🛡️🛡️"   # line above each post
-      STOP_AT: "2026-12-04T19:00:00+01:00"   # Fri 4 Dec 19:00 Stockholm: Clan War #3 ends
+CLANS_FOLLOW: "Iris,SSG,Robloxowa Ekipa,TURKIYE"
+CLANS_MEMBERS: "EGGZ"
+CLANS_MINE: "EGGZ"
+TRACK_ACCENT: "#3B82F6"
+TRACK_LABEL: "Clan War"
+TRACK_HEADER: "Clan War Tracker"
+STOP_AT: "2026-12-04T12:00:00-05:00"
     steps:
       - uses: actions/checkout@v4
       - name: Check stop time
