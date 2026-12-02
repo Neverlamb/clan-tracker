@@ -24,13 +24,13 @@ jobs:
     timeout-minutes: 355
     env:
       # ---- clan tracker settings (clans.py) ----
-CLANS_FOLLOW: "Iris,SSG,Robloxowa Ekipa,TURKIYE"
-CLANS_MEMBERS: "EGGZ"
-CLANS_MINE: "EGGZ"
-TRACK_ACCENT: "#3B82F6"
-TRACK_LABEL: "Clan War"
-TRACK_HEADER: "Clan War Tracker"
-STOP_AT: "2026-12-04T12:00:00-05:00"
+      CLANS_FOLLOW: "Iris,SSG,Robloxowa Ekipa,TURKIYE"
+      CLANS_MEMBERS: "EGGZ"
+      CLANS_MINE: "EGGZ"
+      TRACK_ACCENT: "#3B82F6"
+      TRACK_LABEL: "Clan War"
+      TRACK_HEADER: "Clan War Tracker"
+      STOP_AT: "2026-12-04T12:00:00-05:00"
     steps:
       - uses: actions/checkout@v4
       - name: Check stop time
